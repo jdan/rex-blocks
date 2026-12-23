@@ -5,6 +5,7 @@ Custom blocks for [Rex](https://www.superlogical.com/rex/docs), written in Lua.
 | Block | Description |
 | --- | --- |
 | [hello](hello/) | A centered greeting. A small template for new blocks. |
+| [kanban](kanban/) | A kanban board that reads and writes a Markdown file. |
 | [rexamp](rexamp/) | A music player with a spectrum analyzer, inspired by Winamp. |
 
 ## Install

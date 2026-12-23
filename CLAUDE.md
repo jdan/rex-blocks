@@ -6,7 +6,7 @@ Custom block types for [Rex](https://www.superlogical.com/rex/docs), a terminal 
 
 ## Structure
 
-Each plugin is a folder with an `init.lua` that returns `rex.block_type{...}`; `hello/` is the template, and `rexamp/` is a fuller example with mouse input, streaming processes, and saved state. Each folder has a `README.md` that documents the block's options, keys, and methods; keep it in step with `init.lua`, and list new blocks in the root `README.md`. To install one, symlink the folder into `~/.config/rex/` and declare it in `~/.config/rex/init.lua` with `rex.plugin{ name = "hello", module = "hello" }`.
+Each plugin is a folder with an `init.lua` that returns `rex.block_type{...}`; `hello/` is the template, and `rexamp/` is a fuller example with mouse input, streaming processes, and saved state. `kanban/` shows text prompts, drag and drop, and safe file editing. Each folder has a `README.md` that documents the block's options, keys, and methods; keep it in step with `init.lua`, and list new blocks in the root `README.md`. To install one, symlink the folder into `~/.config/rex/` and declare it in `~/.config/rex/init.lua` with `rex.plugin{ name = "hello", module = "hello" }`.
 
 ## Commands
 
@@ -37,6 +37,8 @@ To experiment without touching the user's sessions, run a separate server with `
 - A method's `args` are validated. Giving a method a `title` also makes it an action, so it must work with no arguments.
 - `on.mouse(self, event)` gets `kind` (`press`, `release`, `move`, or `wheel`), `x`, `y`, `button`, `dy`, and `mods`. To simulate a click: `rex send -b BLOCK "$(printf '\033[<0;X;YM\033[<0;X;Ym')"`.
 - `rex.exec.start` stops its command when the callback that started it returns, and `detach` isn't allowed in plugins. Waiting in a block's callback holds up that block's methods, and plugin-level `rex.after` callbacks run one at a time. `rexamp` runs every process from one shared plugin-level loop.
+- `self:input{ title = "...", text = "starting text" }` asks for a line of text inside the block and returns `nil` if it's cancelled.
+- `rex.json` encodes an empty table as an object, so leave out empty lists in method results.
 - Plugins have `io` and `os`, but not `rex.fs`.
 - `terminal` is the only visual UI kind.
 
