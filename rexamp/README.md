@@ -2,16 +2,7 @@
 
 A Rex block that plays music, inspired by Winamp. It has a live spectrum analyzer, a scrolling title, and a playlist. Its flavor is `com.jdan.rexamp.player`.
 
-```text
- ════════════════════════ REXAMP ════════════════════════
-  ▶ █▀█ ▀▀█ ▄ ▀▀█ █▀█       2. Artist - Song Title
-    █ █ █▀▀ ▄ ▀▀█ ▀▀█       320 kbps  44 kHz  stereo
-    ▀▀▀ ▀▀▀   ▀▀▀ ▀▀▀       VOL ━━━━━━━━━━━━━━────── 70%
-  ▄▄ ▆▆ ▂▂ ▁▁          ▂▂ ▄▄ ▁▁    ▃▃ ▂▂
-  ██ ██ ██ ██ ▅▅ ▃▃ ▄▄ ██ ██ ██ ▆▆ ██ ██ ▅▅ ▄▄ ▆▆ ▃▃ ▂▂
- ━━━━━━━━━━━━━━━━━━━━━━   ───────────────────────────────
-  |◀   ▶   ‖   ■   ▶|   ● SHUFFLE  ● REPEAT
-```
+![Rexamp playing a track, with the spectrum analyzer above the playlist](screenshot.png)
 
 ## Install
 

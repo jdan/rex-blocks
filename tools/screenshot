@@ -1,0 +1,77 @@
+#!/bin/bash
+# Makes BLOCK/screenshot.png for each block folder given, or for every block.
+#
+#   tools/screenshot [BLOCK...]
+#
+# It never touches your own Rex server or files: the block runs on a temporary
+# server with demo data. The scene comes from BLOCK/screenshot.sh, which sets
+# FLAVOR, COLS, and ROWS, and can define two functions:
+#
+#   setup  runs before the server starts. Put demo files in $DEMO, and print
+#          the block's options as JSON. Programs in $DEMO/bin come first in PATH.
+#   pose   runs once the block is open. Use the helpers call, keys, and text.
+#
+# Needs macOS, jq, and Google Chrome.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+CHROME=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
+
+shoot() (
+  name=$(basename "$1")
+  [ -f "$ROOT/$name/screenshot.sh" ] || { echo "$name: no screenshot.sh" >&2; exit 1; }
+  tmp=$(mktemp -d /tmp/rex-shot.XXXXXX) # short, because socket paths have a length limit
+  export DEMO=$tmp/demo REX_SERVER=unix://$tmp/s.sock
+  unset REX_BLOCK REX_SESSION REX_CONFIG REX_CLIENT
+  trap 'rex --autostart=false server stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+  mkdir -p "$DEMO/bin" "$tmp/config" "$tmp/state"
+
+  setup() { echo '{}'; }
+  pose() { :; }
+  call() { rex block call -b "$BLOCK" "$@" >/dev/null; }
+  keys() { rex send-key -b "$BLOCK" "$@" >/dev/null; sleep 0.2; }
+  text() { rex send -b "$BLOCK" "$1" >/dev/null; sleep 0.2; }
+  COLS=80 ROWS=24
+  source "$ROOT/$name/screenshot.sh"
+  options=$(setup)
+
+  ln -s "$ROOT/$name" "$tmp/config/$name"
+  echo "rex.plugin{ name = \"$name\", module = \"$name\" }" > "$tmp/config/init.lua"
+  PATH="$DEMO/bin:$PATH" rex server run --listen "$REX_SERVER" --state-dir "$tmp/state" \
+    --config "$tmp/config/init.lua" > "$tmp/log" 2>&1 &
+  for _ in $(seq 50); do
+    rex --autostart=false block types 2>/dev/null | grep -q "${FLAVOR%.*}" && break
+    sleep 0.2
+  done
+  session=$(rex new shot --json | jq -r .session_id)
+  BLOCK=$(rex block new -s "$session" "$FLAVOR" "$options") || { cat "$tmp/log" >&2; exit 1; }
+  call set_theme '{"scheme":"dark","background":"#14161c","foreground":"#e4e7ef"}'
+  call resize "{\"columns\":$COLS,\"rows\":$ROWS}"
+  sleep 0.5
+  pose
+  sleep 0.3
+
+  { sed "s/__COLS__/$COLS/; s/__ROWS__/$ROWS/" "$ROOT/tools/screenshot.html"
+    echo '<div id="capture" hidden>'; rex capture -b "$BLOCK" --format html; echo '</div><script>draw()</script>'
+  } > "$tmp/page.html"
+  "$CHROME" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
+    --user-data-dir="$tmp/chrome" --window-size=$((COLS * 9 + 32)),$((ROWS * 20 + 32)) \
+    --screenshot="$tmp/shot.png" "file://$tmp/page.html" >/dev/null 2>&1 &
+  chrome=$!
+  # Chrome can linger after it saves the picture, so don't wait for it to exit.
+  for _ in $(seq 100); do [ -s "$tmp/shot.png" ] && break; sleep 0.2; done
+  sleep 0.3
+  kill "$chrome" 2>/dev/null || true
+  wait "$chrome" 2>/dev/null || true
+  [ -s "$tmp/shot.png" ] || { echo "$name: Chrome made no picture" >&2; exit 1; }
+  mv "$tmp/shot.png" "$ROOT/$name/screenshot.png"
+  echo "$name/screenshot.png"
+)
+
+if [ $# -eq 0 ]; then
+  for scene in "$ROOT"/*/screenshot.sh; do set -- "$@" "$(dirname "$scene")"; done
+fi
+jobs=()
+for block in "$@"; do shoot "$block" & jobs+=($!); done
+failed=0
+for job in "${jobs[@]}"; do wait "$job" || failed=1; done
+exit $failed

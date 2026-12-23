@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #14161c; }
+  /* Named colors, such as fg = "cyan", are exported as these variables. */
+  :root { --vt-palette-0: #1d1f21; --vt-palette-1: #cc6666; --vt-palette-2: #b5bd68; --vt-palette-3: #f0c674; --vt-palette-4: #81a2be; --vt-palette-5: #b294bb; --vt-palette-6: #8abeb7; --vt-palette-7: #c5c8c6;
+    --vt-palette-8: #666666; --vt-palette-9: #d54e53; --vt-palette-10: #b9ca4a; --vt-palette-11: #e7c547; --vt-palette-12: #7aa6da; --vt-palette-13: #c397d8; --vt-palette-14: #70c0b1; --vt-palette-15: #eaeaea; }
+  #screen { position: absolute; left: 16px; top: 16px; }
+  #screen span { position: absolute; height: 20px; line-height: 20px; white-space: pre;
+    font: 15px/20px Menlo, monospace; text-align: center; }
+</style>
+<div id="screen"></div>
+<script>
+// Draws a `rex capture --format html` screen on an exact grid. Fonts leave gaps
+// between block and line characters, so those are drawn as shapes.
+const COLS = __COLS__, ROWS = __ROWS__, W = 9, H = 20
+const wide = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|\p{Emoji_Presentation}/u
+
+// Each shape is [left, top, width, height] as fractions of a cell.
+function shape(char) {
+  const code = char.codePointAt(0)
+  if (code >= 0x2581 && code <= 0x2588) { const n = (code - 0x2580) / 8; return [0, 1 - n, 1, n] }
+  return { '▀': [0, 0, 1, .5], '▌': [0, 0, .5, 1], '▐': [.5, 0, .5, 1],
+    '─': [0, .475, 1, .05], '━': [0, .45, 1, .1] }[char]
+}
+
+function draw() {
+  const screen = document.getElementById('screen')
+  const add = (x, y, width, height, css, text) => {
+    const span = document.createElement('span')
+    Object.assign(span.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' }, css)
+    if (text) span.textContent = text
+    screen.append(span)
+  }
+  let column = 0, row = 0
+  const walk = (node, look) => {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const s = node.style
+      look = { color: s.color || look.color, background: s.backgroundColor || look.background,
+        weight: s.fontWeight || look.weight, line: s.textDecorationLine || s.textDecoration || look.line,
+        opacity: s.opacity || look.opacity, italic: s.fontStyle || look.italic }
+      return node.childNodes.forEach(child => walk(child, look))
+    }
+    for (const char of node.data) {
+      if (char === '\n') { column = 0; row++; continue }
+      const cells = wide.test(char) ? 2 : 1
+      if (row < ROWS && column < COLS) {
+        const x = column * W, y = row * H, box = shape(char)
+        if (look.background) add(x, y, cells * W, H, { background: look.background })
+        if (box) add(x + box[0] * W, y + box[1] * H, box[2] * W, box[3] * H, { background: look.color, opacity: look.opacity })
+        else if (char === '═') for (const at of [.38, .56]) add(x, y + at * H, W, 1, { background: look.color })
+        else if (char !== ' ' || look.line) add(x, y, cells * W, H, { color: look.color, fontWeight: look.weight,
+          textDecoration: look.line, opacity: look.opacity, fontStyle: look.italic }, char)
+      }
+      column += cells
+    }
+  }
+  // The first element holds the whole screen; its own style isn't a cell's.
+  const root = document.querySelector('#capture > div')
+  root.childNodes.forEach(node => walk(node, { color: '#e4e7ef', background: '', weight: '', line: '', opacity: '', italic: '' }))
+}
+</script>

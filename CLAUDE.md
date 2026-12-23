@@ -25,6 +25,19 @@ rex focus "$REX_BLOCK"                                   # return focus; new blo
 
 To experiment without touching the user's sessions, run a separate server with `rex server run --listen unix://DIR/s.sock --state-dir DIR/state --config DIR/init.lua` and set `REX_SERVER` to that socket. With no app attached, a block first draws after `rex block call -b BLOCK resize '{"columns":60,"rows":12}'`.
 
+## Screenshots
+
+Every block's `README.md` shows a `screenshot.png` right after its introduction. For a new block, or after changing how one looks:
+
+1. Write `BLOCK/screenshot.sh`, which sets the scene. `tools/screenshot` explains the format, and `kanban/screenshot.sh` is a short example.
+2. Run `tools/screenshot BLOCK`. With no arguments it redoes every block. It uses a temporary Rex server, so the user's sessions aren't affected.
+3. Look at the image before using it. Check for cut-off text, wrong colors, and large empty areas, and adjust `COLS`, `ROWS`, or the scene.
+4. Add it to the README with alt text that describes what it shows.
+
+Use invented demo data only. This repository is public, so never show the user's own files, music, or paths. Scenes must not make sound: `rexamp/screenshot.sh` puts a silent `ffmpeg` in `$DEMO/bin`.
+
+`tools/screenshot.html` draws block and line characters as shapes. If a new block uses one that looks wrong, add it to `shape()`.
+
 ## Plugin API (undocumented)
 
 `rex.plugin` and `rex.block_type` are not in the public docs. These notes come from probing Rex 1.1.0-preview.2 and may change.

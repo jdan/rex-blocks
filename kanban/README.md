@@ -2,6 +2,8 @@
 
 A Rex block that shows a Markdown file as a kanban board and saves your changes back to it. Its flavor is `com.jdan.kanban.board`.
 
+![A board with Todo, Doing, and Done columns, and one card selected](screenshot.png)
+
 ## Install
 
 Follow the [install steps](../README.md#install) with `kanban` as the block's folder and as the plugin's `name` and `module`.

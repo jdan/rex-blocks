@@ -2,6 +2,8 @@
 
 A Rex block that shows a centered greeting. Its flavor is `com.jdan.hello.hello`.
 
+![The hello block greeting Rex, with its size and keys below](screenshot.png)
+
 ## Install
 
 Follow the [install steps](../README.md#install) with `hello` as the block's folder.
